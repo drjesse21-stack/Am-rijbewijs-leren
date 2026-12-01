@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rijbewijs Quest — AM</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#667085;--blue:#4169e1;--green:#16845b;--red:#c43d4b;--line:#e4e9f2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#edf3ff,#f7f8fc);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);padding:18px}
+main{max-width:720px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);margin:0}.subtitle{color:var(--muted);margin:5px 0 0}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,4vw,30px);box-shadow:0 12px 35px #20345a12}
+.progress{height:10px;background:#e9edf5;border-radius:20px;overflow:hidden;margin:14px 0 22px}.bar{height:100%;width:0;background:linear-gradient(90deg,#4169e1,#7b61ff);transition:width .25s}
+.tag{display:inline-block;background:#eef2ff;color:#344db8;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.88rem}
+h2{font-size:clamp(1.25rem,4vw,1.7rem);line-height:1.3;margin:15px 0}
+.answers{display:grid;gap:10px;margin:20px 0}.answer{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;text-align:left;font:inherit;cursor:pointer;transition:.15s}.answer:hover{border-color:#9eaff5}.answer.selected{border-color:var(--blue);background:#f1f4ff}.answer:disabled{cursor:default}
+.btn{border:0;border-radius:14px;background:var(--blue);color:#fff;font:700 1rem inherit;padding:14px 18px;cursor:pointer;width:100%}.btn:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#edf1ff;color:#344db8;margin-top:10px}
+.feedback{border-radius:14px;padding:15px;margin:14px 0;line-height:1.5}.good{background:#e8f7ef;color:#116b49}.bad{background:#fff0f1;color:#982d39}
+.hidden{display:none}.center{text-align:center}.big{font-size:2.4rem;font-weight:800}.small{color:var(--muted);font-size:.92rem}.footer{text-align:center;color:var(--muted);font-size:.85rem;margin:16px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <div><h1>🛵 Rijbewijs Quest</h1><p class="subtitle">AM-theorie leren, level voor level</p></div>
+  <div class="stats"><span class="pill">⭐ <span id="xp">0</span> XP</span><span class="pill">🔥 <span id="streak">0</span></span></div>
+</div>
+<section class="card">
+  <div class="small" id="level">Level 1 · Starter</div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div id="game">
+    <div class="tag" id="topic">Verkeersborden</div>
+    <h2 id="question">Vraag laden…</h2>
+    <div class="answers" id="answers"></div>
+    <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+    <button class="btn" id="check" disabled>Controleer antwoord</button>
+    <button class="btn secondary hidden" id="next">Volgende vraag →</button>
+  </div>
+  <div id="result" class="hidden center">
+    <div class="big">🏆 Level voltooid!</div>
+    <h2 id="score"></h2>
+    <p id="resultText"></p>
+    <button class="btn" id="restart">Speel opnieuw</button>
+  </div>
+</section>
+<p class="footer">Oefenspel voor beginners. Controleer verkeersregels altijd met officiële AM-leerstof.</p>
+</main>
+<script>
+const questions=[
+{topic:"Verkeersborden",q:"Wat betekent een omgekeerde rode driehoek?",a:["Je moet altijd stoppen","Je moet voorrang verlenen","Je mag sneller rijden"],correct:1,ex:"Je moet voorrang verlenen aan verkeer dat voorrang heeft. Je hoeft niet altijd te stoppen als de weg vrij is."},
+{topic:"Snelheid",q:"Een rond bord met rode rand en het getal 30 betekent…",a:["Je mag maximaal 30 km/u rijden","Je moet minstens 30 km/u rijden","Je mag alleen 30 km/u rijden bij regen"],correct:0,ex:"Het getal geeft de maximumsnelheid aan. Je mag niet sneller dan 30 km/u rijden."},
+{topic:"Veilig rijden",q:"Het begint hard te regenen. Wat doe je?",a:["Ik blijf even snel rijden","Ik rijd trager en houd meer afstand","Ik rijd dicht achter een auto"],correct:1,ex:"Bij regen kan de weg glad zijn en wordt je remweg langer. Rustiger rijden en afstand houden is veiliger."},
+{topic:"Voorrang",q:"Op een kruispunt zonder borden of lichten komt een auto van rechts. Wie mag eerst?",a:["Ik, want ik rijd op een bromfiets","De auto van rechts","Wie het snelst rijdt"],correct:1,ex:"In deze situatie geldt voorrang van rechts. Je laat de auto van rechts eerst rijden."},
+{topic:"Verbodsborden",q:"Wat betekent een rond rood bord met een witte horizontale streep?",a:["Verboden in te rijden","Verplicht rechtdoor rijden","Parkeren toegestaan"],correct:0,ex:"Dit bord betekent dat je deze weg niet mag inrijden vanaf jouw kant."}
+];
+let index=0,selected=-1,checked=false,xp=0,streak=0,score=0;
+const $=id=>document.getElementById(id);
+function render(){
+ const q=questions[index];$("topic").textContent=q.topic;$("question").textContent=q.q;
+ $("answers").innerHTML="";q.a.forEach((text,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+". "+text;b.onclick=()=>{if(checked)return;selected=i;document.querySelectorAll(".answer").forEach((el,j)=>el.classList.toggle("selected",j===i));$("check").disabled=false};$("answers").appendChild(b)});
+ $("feedback").className="feedback hidden";$("check").classList.remove("hidden");$("check").disabled=true;$("next").classList.add("hidden");$("bar").style.width=(index/questions.length*100)+"%";$("level").textContent="Level 1 · Vraag "+(index+1)+" van "+questions.length;
+}
+$("check").onclick=()=>{if(selected<0||checked)return;checked=true;const q=questions[index],ok=selected===q.correct;document.querySelectorAll(".answer").forEach((b,i)=>{b.disabled=true;if(i===q.correct)b.style.borderColor="#16845b";if(i===selected&&!ok)b.style.borderColor="#c43d4b"});const f=$("feedback");f.className="feedback "+(ok?"good":"bad");f.innerHTML="<strong>"+(ok?"Goed gedaan! +10 XP":"Bijna! Het juiste antwoord is "+String.fromCharCode(65+q.correct)+".")+"</strong><br>"+q.ex; if(ok){xp+=10;score++;streak++}else streak=0;$("xp").textContent=xp;$("streak").textContent=streak;$("check").classList.add("hidden");$("next").classList.remove("hidden");$("bar").style.width=((index+1)/questions.length*100)+"%"};
+$("next").onclick=()=>{index++;selected=-1;checked=false;if(index>=questions.length){$("game").classList.add("hidden");$("result").classList.remove("hidden");$("score").textContent=score+" / "+questions.length+" goed";$("resultText").textContent="Je verdiende "+xp+" XP. Probeer opnieuw om de verkeersregels te herhalen.";return}render()};
+$("restart").onclick=()=>{index=0;selected=-1;checked=false;xp=0;streak=0;score=0;$("xp").textContent="0";$("streak").textContent="0";$("result").classList.add("hidden");$("game").classList.remove("hidden");render()};
+render();
+</script>
+</body>
+</html>
